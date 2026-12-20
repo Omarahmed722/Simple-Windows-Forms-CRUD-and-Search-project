@@ -1,17 +1,17 @@
-﻿using System;
+using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
-using System.Diagnostics.Metrics;
-using System.Drawing;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace WinFormsApp1
 {
     public partial class Form1 : Form
     {
-        string connectionString = @"Data Source=.;Initial Catalog = NeuralLinkTeamDB; Integrated Security = True;";
+        private readonly string connectionString =
+            ConfigurationManager.ConnectionStrings["Default"]?.ConnectionString
+            ?? throw new InvalidOperationException("Connection string 'Default' is missing from App.config.");
 
-        string currentTable = "";
+        private string currentTable = "";
+
         public Form1()
         {
             InitializeComponent();
@@ -23,15 +23,16 @@ namespace WinFormsApp1
             {
                 using (SqlConnection conn = new SqlConnection(connectionString))
                 {
-                    conn.Open(); 
-                    MessageBox.Show(" Connected With Database ");
+                    conn.Open();
+                    MessageBox.Show("Connected to the database.");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("فشل الاتصال! \nالسبب: " + ex.Message);
+                MessageBox.Show("Could not connect to the database." + Environment.NewLine + ex.Message);
             }
         }
+
         private void LoadData(string tableOrViewName)
         {
             try
@@ -45,11 +46,12 @@ namespace WinFormsApp1
                     adapter.Fill(dt);
                     dataGridView1.DataSource = dt;
                 }
+
                 currentTable = tableOrViewName;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Loading Data Failed: " + ex.Message);
+                MessageBox.Show("Loading data failed: " + ex.Message);
             }
         }
 
@@ -97,20 +99,20 @@ namespace WinFormsApp1
                     }
                     else
                     {
-                        MessageBox.Show("الرجاء إدخال قيمة صحيحة للراتب في خانة Level.");
+                        MessageBox.Show("Enter a valid salary in the Level field.");
                         return;
                     }
                 }
                 else
                 {
-                    MessageBox.Show("يرجى اختيار جدول الطلاب أو المدرسين أولاً قبل الإضافة.");
+                    MessageBox.Show("Choose the Students or Teachers table first.");
                     return;
                 }
 
                 try
                 {
                     cmd.ExecuteNonQuery();
-                    MessageBox.Show("Add Success!");
+                    MessageBox.Show("Added.");
                     LoadData(currentTable);
 
                     txtFirstName.Text = "";
@@ -119,7 +121,7 @@ namespace WinFormsApp1
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("error: " + ex.Message);
+                    MessageBox.Show("Error: " + ex.Message);
                 }
             }
         }
@@ -128,16 +130,15 @@ namespace WinFormsApp1
         {
             if (dataGridView1.SelectedRows.Count == 0)
             {
-                MessageBox.Show("يرجى اختيار صف كامل للحذف (اضغط على السهم بجانب الصف).");
+                MessageBox.Show("Select a whole row to delete (click the arrow next to the row).");
                 return;
             }
-
 
             var cellValue = dataGridView1.SelectedRows[0].Cells[0].Value;
             if (cellValue == null) return;
 
             int id = Convert.ToInt32(cellValue);
-            string deleteQuery = "";
+            string deleteQuery;
 
             if (currentTable == "Students")
             {
@@ -149,7 +150,7 @@ namespace WinFormsApp1
             }
             else
             {
-                MessageBox.Show("Cannot Deletet from this table");
+                MessageBox.Show("This table does not support delete.");
                 return;
             }
 
@@ -161,7 +162,7 @@ namespace WinFormsApp1
                 cmd.ExecuteNonQuery();
             }
 
-            MessageBox.Show(" Deleted Successfuly.");
+            MessageBox.Show("Deleted.");
             LoadData(currentTable);
         }
 
